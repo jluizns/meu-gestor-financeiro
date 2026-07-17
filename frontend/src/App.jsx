@@ -17,7 +17,7 @@ import {
   TrashIcon 
 } from '@heroicons/react/24/outline';
 
-const API_URL = 'http://localhost:5000/api/transactions';
+const API_URL = 'http://localhost:3001/api/transactions';
 
 export default function App() {
   const [transactions, setTransactions] = useState([]);
@@ -108,7 +108,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans p-4 md:p-8 antialiased relative">
+    <div className="relative min-h-screen p-4 font-sans antialiased bg-slate-950 text-slate-100 md:p-8">
       <Toaster 
         position="top-right" 
         toastOptions={{ 
@@ -128,15 +128,15 @@ export default function App() {
       <div className="max-w-6xl mx-auto">
         <Header />
 
-        <main className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start">
+        <main className="grid items-start grid-cols-1 gap-6 lg:grid-cols-12 md:gap-8">
           
-          <div className="lg:col-span-5 xl:col-span-4 self-start">
+          <div className="self-start lg:col-span-5 xl:col-span-4">
             <TransactionForm onAddTransaction={addTransaction} />
           </div>
 
-          <section className="lg:col-span-7 xl:col-span-8 space-y-6">
+          <section className="space-y-6 lg:col-span-7 xl:col-span-8">
             
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <StatCard title="Carteira Total" value={stats.wallet} icon={CurrencyDollarIcon} isNegative={stats.wallet < 0} delay={1} />
               <StatCard title="Ganhos Extras" value={stats.extraIncome} icon={BriefcaseIcon} isHighlight={true} delay={2} />
               <StatCard title="Total Gastos" value={stats.expenses} prefix="- R$" icon={ArrowTrendingDownIcon} isNegative={true} delay={3} />
@@ -147,19 +147,19 @@ export default function App() {
             <GoalMeter walletBalance={stats.wallet} />
 
             {/* Histórico */}
-            <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 shadow-xl">
-              <h3 className="font-bold text-slate-100 text-sm mb-4 tracking-tight flex items-center gap-2">
+            <div className="p-6 border shadow-xl bg-slate-900/60 border-slate-800/80 rounded-2xl">
+              <h3 className="flex items-center gap-2 mb-4 text-sm font-bold tracking-tight text-slate-100">
                 <CurrencyDollarIcon className="w-5 h-5 text-emerald-400" />
                 Histórico de Transações
               </h3>
               
               <div className="overflow-hidden">
                 {loading ? (
-                  <div className="text-center py-8 text-xs text-slate-500">
+                  <div className="py-8 text-xs text-center text-slate-500">
                     Carregando dados do servidor...
                   </div>
                 ) : transactions.length > 0 ? (
-                  <div className="divide-y divide-slate-800/40 max-h-72 overflow-y-auto pr-1 space-y-1">
+                  <div className="pr-1 space-y-1 overflow-y-auto divide-y divide-slate-800/40 max-h-72">
                     <AnimatePresence>
                       {transactions.map((t, index) => (
                         <motion.div 
@@ -167,7 +167,7 @@ export default function App() {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
-                          className="flex items-center justify-between py-3 hover:bg-slate-800/20 px-2 rounded-lg transition-colors group"
+                          className="flex items-center justify-between px-2 py-3 transition-colors rounded-lg hover:bg-slate-800/20 group"
                         >
                           <div className="flex items-center gap-3">
                             <div className={`p-1.5 rounded-lg border ${t.type === 'entrada' ? 'border-emerald-800 bg-emerald-950/40' : 'border-slate-800 bg-slate-900/60'}`}>
@@ -177,7 +177,7 @@ export default function App() {
                               <ArrowTrendingDownIcon className="w-4 h-4 text-slate-500" />}
                             </div>
                             <div>
-                              <p className="font-semibold text-xs text-slate-200 tracking-tight">{t.description}</p>
+                              <p className="text-xs font-semibold tracking-tight text-slate-200">{t.description}</p>
                               <span className="text-[10px] text-slate-500 font-mono">{t.date}</span>
                             </div>
                           </div>
@@ -197,7 +197,7 @@ export default function App() {
                             {/* Botão para Deletar a Transação */}
                             <button 
                               onClick={() => deleteTransaction(t.id)}
-                              className="text-slate-600 hover:text-red-400 p-1 rounded transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+                              className="p-1 transition-colors rounded opacity-0 text-slate-600 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
                               title="Remover Registro"
                             >
                               <TrashIcon className="w-3.5 h-3.5" />
@@ -208,7 +208,7 @@ export default function App() {
                     </AnimatePresence>
                   </div>
                 ) : (
-                  <div className="text-center py-8 border border-dashed border-slate-800 rounded-xl bg-slate-950/20">
+                  <div className="py-8 text-center border border-dashed border-slate-800 rounded-xl bg-slate-950/20">
                     <p className="text-xs text-slate-500">Nenhum registro encontrado.</p>
                   </div>
                 )}

@@ -2,69 +2,95 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
+const db = require('../db');
 
 const app = express();
 
-// Middlewares essenciais
+// Middlewares
 app.use(cors());
-app.use(express.json()); // Permite que o Express entenda JSON enviado no corpo da requisição
+app.use(express.json());
 
-// Nosso "Banco de Dados" temporário (Lista na memória do servidor)
-let transactions = [
-  { id: 1, description: 'Salário de Teste', value: 3000, type: 'entrada', category: 'Trabalho', date: '2026-07-14' },
-  { id: 2, description: 'Lanche', value: 45, type: 'saida', category: 'Desnecessário', date: '2026-07-14' }
-];
+// --- CRIAÇÃO DA TABELA AUTOMÁTICA ---
+const createTable = async () => {
+  try {
+    const query = `
+      CREATE TABLE IF NOT EXISTS transactions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        description VARCHAR(255) NOT NULL,
+        value DOUBLE NOT NULL,
+        type ENUM('entrada', 'saida') NOT NULL,
+        category VARCHAR(255) NOT NULL,
+        date VARCHAR(10) NOT NULL,
+        createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await db.query(query);
+    console.log('🗂️ Tabela "transactions" verificada/criada no MySQL!');
+  } catch (error) {
+    console.error('❌ Erro ao criar tabela no MySQL:', error.message);
+  }
+};
+createTable();
 
 // --- ROTAS DA API ---
 
-// 1. Rota de teste (Para ver no navegador)
-app.get('/', (req, res) => {
-  res.send('O backend do SmartFinance está online e pronto! 🚀');
+// 1. GET: Buscar todas as transações (Ordenadas pelas mais recentes)
+app.get('/api/transactions', async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM transactions ORDER BY createdAt DESC');
+    res.status(200).json(rows);
+  } catch (error) {
+    res.status(500).json({ message: 'Erro ao buscar transações', error: error.message });
+  }
 });
 
-// 2. GET: Listar todas as transações
-app.get('/api/transactions', (req, res) => {
-  res.status(200).json(transactions);
-});
-
-// 3. POST: Adicionar uma nova transação
-app.post('/api/transactions', (req, res) => {
+// 2. POST: Criar uma nova transação no banco
+app.post('/api/transactions', async (req, res) => {
   const { description, value, type, category, date } = req.body;
 
   if (!description || !value || !type || !category) {
     return res.status(400).json({ message: 'Por favor, preencha todos os campos obrigatórios.' });
   }
 
-  const newTransaction = {
-    id: Date.now(), // Gera um ID único simples baseado no tempo
-    description,
-    value: parseFloat(value),
-    type,
-    category,
-    date: date || new Date().toISOString().split('T')[0]
-  };
+  const formattedDate = date || new Date().toISOString().split('T')[0];
 
-  transactions.unshift(newTransaction); // Adiciona no início da lista
-  res.status(201).json(newTransaction);
-});
+  try {
+    const query = 'INSERT INTO transactions (description, value, type, category, date) VALUES (?, ?, ?, ?, ?)';
+    const [result] = await db.query(query, [description, parseFloat(value), type, category, formattedDate]);
 
-// 4. DELETE: Remover uma transação pelo ID
-app.delete('/api/transactions/:id', (req, res) => {
-  const { id } = req.params;
-  const initialLength = transactions.length;
-
-  // Filtra a lista removendo o item com o ID correspondente
-  transactions = transactions.filter(t => t.id !== parseInt(id));
-
-  if (transactions.length === initialLength) {
-    return res.status(404).json({ message: 'Transação não encontrada.' });
+    // Retorna o objeto recém-criado junto com o ID gerado pelo MySQL
+    res.status(201).json({
+      id: result.insertId,
+      description,
+      value: parseFloat(value),
+      type,
+      category,
+      date: formattedDate
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Erro ao salvar transação', error: error.message });
   }
-
-  res.status(200).json({ id: parseInt(id), message: 'Transação deletada com sucesso.' });
 });
 
-// Inicialização do Servidor
-const PORT = process.env.PORT || 5000;
+// 3. DELETE: Remover uma transação pelo ID
+app.delete('/api/transactions/:id', async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [result] = await db.query('DELETE FROM transactions WHERE id = ?', [id]);
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Transação não encontrada.' });
+    }
+
+    res.status(200).json({ id: parseInt(id), message: 'Transação deletada com sucesso.' });
+  } catch (error) {
+    res.status(500).json({ message: 'Erro ao deletar transação', error: error.message });
+  }
+});
+
+// Inicialização do Servidor (Certifique-se de usar a porta do seu .env)
+const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`⚡ Servidor rodando redondinho na porta ${PORT}`);
 });
